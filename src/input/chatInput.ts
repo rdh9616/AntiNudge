@@ -6,13 +6,27 @@ import {
   Key,
   straightTo,
 } from '@nut-tree-fork/nut-js';
+import { libnut } from '@nut-tree-fork/libnut/dist/import_libnut';
 import type { IChatInput, Position, SendOptions } from '../loop/types';
 import { Logger } from '../logger';
+
+export class WindowNotActiveError extends Error {
+  constructor(public readonly activeTitle: string) {
+    super(`Active window "${activeTitle}" does not contain "Antigravity"; aborting to avoid typing in the wrong place.`);
+    this.name = 'WindowNotActiveError';
+  }
+}
 
 export class ChatInput implements IChatInput {
   constructor(private readonly logger: Logger) {}
 
   async sendMessage(text: string, anchor: Position, opts: SendOptions): Promise<void> {
+    const activeTitle = this._getActiveWindowTitle();
+    if (!activeTitle.toLowerCase().includes('antigravity')) {
+      this.logger.info(`refusing to send: active window is "${activeTitle}", not Antigravity`);
+      throw new WindowNotActiveError(activeTitle);
+    }
+
     const clickX = anchor.x + opts.clickOffsetX;
     const clickY = anchor.y + opts.clickOffsetY;
 
@@ -23,15 +37,14 @@ export class ChatInput implements IChatInput {
     await mouse.click(Button.LEFT);
     await this._sleep(80);
 
-    if (opts.shouldCancel()) return;
+    // Re-check active window AFTER the click — a modal dialog may have stolen focus.
+    const postClickTitle = this._getActiveWindowTitle();
+    if (!postClickTitle.toLowerCase().includes('antigravity')) {
+      this.logger.info(`refusing to type: post-click active window is "${postClickTitle}"`);
+      throw new WindowNotActiveError(postClickTitle);
+    }
 
-    this.logger.debug('clearing existing text (Ctrl+A, Delete)');
-    await keyboard.pressKey(Key.LeftControl, Key.A);
-    await keyboard.releaseKey(Key.LeftControl, Key.A);
-    await this._sleep(30);
-    await keyboard.pressKey(Key.Delete);
-    await keyboard.releaseKey(Key.Delete);
-    await this._sleep(30);
+    if (opts.shouldCancel()) return;
 
     keyboard.config.autoDelayMs = opts.typingDelayMs;
     this.logger.debug(`typing ${text.length} chars`);
@@ -48,6 +61,16 @@ export class ChatInput implements IChatInput {
     this.logger.debug('pressing Enter');
     await keyboard.pressKey(Key.Return);
     await keyboard.releaseKey(Key.Return);
+  }
+
+  private _getActiveWindowTitle(): string {
+    try {
+      const handle = libnut.getActiveWindow();
+      return libnut.getWindowTitle(handle);
+    } catch (err) {
+      this.logger.debug(`failed to read active window title: ${(err as Error).message}`);
+      return '';
+    }
   }
 
   private _sleep(ms: number): Promise<void> {

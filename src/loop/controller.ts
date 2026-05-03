@@ -174,7 +174,16 @@ export class LoopController {
       });
     } catch (err) {
       if (this._cancelled) return;
-      this._enterError(`Failed to send message: ${(err as Error).message}`);
+      const error = err as Error;
+      if (error.name === 'WindowNotActiveError') {
+        // Active window isn't Antigravity — abort this send and go back to
+        // watching. The agent never received the message, so on the next
+        // idle-detection we'll try again.
+        this._missCount = 0;
+        this._enterWatchingForIdle();
+        return;
+      }
+      this._enterError(`Failed to send message: ${error.message}`);
       return;
     }
     if (this._cancelled || this._state !== LoopState.SENDING) return;

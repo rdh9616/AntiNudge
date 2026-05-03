@@ -20,6 +20,8 @@ declare module '@nut-tree-fork/libnut/dist/import_libnut' {
   export interface Libnut {
     screen: LibnutScreen;
     getMousePos(): Point;
+    getActiveWindow(): number;
+    getWindowTitle(handle: number): string;
   }
 
   export const libnut: Libnut;
