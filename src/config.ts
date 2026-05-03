@@ -1,15 +1,7 @@
 import * as vscode from 'vscode';
 import type { LoopConfig } from './loop/types';
 
-export function templateMessage(
-  template: string,
-  taskFile: string,
-  progressFile: string,
-): string {
-  return template
-    .replace(/\{taskFile\}/g, taskFile)
-    .replace(/\{progressFile\}/g, progressFile);
-}
+export { templateMessage } from './template';
 
 export function readConfig(): LoopConfig {
   const c = vscode.workspace.getConfiguration('antigravityLoop');

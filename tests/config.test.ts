@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { templateMessage } from '../src/config';
+import { templateMessage } from '../src/template';
 
 describe('templateMessage', () => {
   it('substitutes {taskFile}', () => {
@@ -29,5 +29,23 @@ describe('templateMessage', () => {
   it('passes through messages with no placeholders', () => {
     const result = templateMessage('plain message', 'PRD.md', 'progress.txt');
     expect(result).toBe('plain message');
+  });
+
+  it('does not interpret $-sequences in filenames', () => {
+    expect(templateMessage('{taskFile}', 'my$&file.md', 'out.txt')).toBe('my$&file.md');
+    expect(templateMessage('{taskFile}', 'a$1b', 'out.txt')).toBe('a$1b');
+    expect(templateMessage('{progressFile}', 'tasks.md', "what'$`up.txt")).toBe("what'$`up.txt");
+  });
+
+  it('does not double-substitute when one filename contains the other placeholder', () => {
+    expect(templateMessage('{taskFile}', '{progressFile}', 'out.txt')).toBe('{progressFile}');
+  });
+
+  it('handles empty template string', () => {
+    expect(templateMessage('', 'PRD.md', 'progress.txt')).toBe('');
+  });
+
+  it('handles empty filename', () => {
+    expect(templateMessage('{taskFile}', '', 'out.txt')).toBe('');
   });
 });
