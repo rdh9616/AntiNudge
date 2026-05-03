@@ -4,6 +4,11 @@
   "description": "Auto-prompts Google Antigravity's AI agent to keep working through a task list.",
   "version": "0.1.0",
   "publisher": "local",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rdh9616/AntiNudge.git"
+  },
   "engines": {
     "vscode": "^1.85.0"
   },
