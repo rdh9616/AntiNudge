@@ -18,7 +18,7 @@ export function activate(context: vscode.ExtensionContext): void {
   let detector: ButtonDetector;
   let chatInput: ChatInput;
   try {
-    detector = new ButtonDetector(context.extensionPath, logger);
+    detector = new ButtonDetector(readConfig, logger);
     chatInput = new ChatInput(logger);
   } catch (err) {
     logger.error(`Failed to initialize nut-js: ${(err as Error).message}`);

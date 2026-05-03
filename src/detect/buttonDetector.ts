@@ -1,30 +1,35 @@
-import * as path from 'path';
-import { screen, imageResource } from '@nut-tree-fork/nut-js';
-import type { IButtonDetector, Position } from '../loop/types';
+import * as libnut from '@nut-tree-fork/libnut';
+import type { IButtonDetector, LoopConfig, Position } from '../loop/types';
 import { Logger } from '../logger';
 
-export class ButtonDetector implements IButtonDetector {
-  private readonly imagePath: string;
+const RED_R_MIN = 180;
+const RED_GB_MAX = 100;
 
-  constructor(extensionPath: string, private readonly logger: Logger) {
-    this.imagePath = path.join(extensionPath, 'assets', 'stop-button.png');
-    // Tell nut-js where to look for image resources passed by name.
-    screen.config.resourceDirectory = path.dirname(this.imagePath);
-  }
+export class ButtonDetector implements IButtonDetector {
+  constructor(
+    private readonly configProvider: () => LoopConfig,
+    private readonly logger: Logger,
+  ) {}
 
   async findStopButton(): Promise<Position | null> {
+    const cfg = this.configProvider();
+    if (cfg.buttonPixelX < 0 || cfg.buttonPixelY < 0) {
+      this.logger.debug('button position not calibrated; run "Antigravity Loop: Calibrate Button Position"');
+      return null;
+    }
     try {
-      const needle = await imageResource(path.basename(this.imagePath));
-      const region = await screen.find(needle);
-      const center: Position = {
-        x: Math.round(region.left + region.width / 2),
-        y: Math.round(region.top + region.height / 2),
-      };
-      this.logger.debug(`button found at ${center.x},${center.y}`);
-      return center;
+      const bitmap = libnut.screen.capture(cfg.buttonPixelX, cfg.buttonPixelY, 1, 1);
+      const buf = bitmap.image as Buffer;
+      const b = buf[0];
+      const g = buf[1];
+      const r = buf[2];
+      const isRed = r > RED_R_MIN && g < RED_GB_MAX && b < RED_GB_MAX;
+      this.logger.debug(
+        `pixel @ ${cfg.buttonPixelX},${cfg.buttonPixelY}: r=${r} g=${g} b=${b} isRed=${isRed}`,
+      );
+      return isRed ? { x: cfg.buttonPixelX, y: cfg.buttonPixelY } : null;
     } catch (err) {
-      // `screen.find` rejects when no match. That's our "not found" signal.
-      this.logger.debug(`button not found: ${(err as Error).message}`);
+      this.logger.debug(`screen.capture failed: ${(err as Error).message}`);
       return null;
     }
   }

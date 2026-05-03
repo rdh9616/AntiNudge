@@ -29,6 +29,8 @@ export type LoopConfig = {
   clickOffsetX: number;
   clickOffsetY: number;
   typingDelayMs: number;
+  buttonPixelX: number;
+  buttonPixelY: number;
 };
 
 export type SendOptions = {

@@ -7,15 +7,35 @@
   "engines": {
     "vscode": "^1.85.0"
   },
-  "categories": ["Other"],
+  "categories": [
+    "Other"
+  ],
   "main": "./dist/extension.js",
-  "activationEvents": ["onStartupFinished"],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
   "contributes": {
     "commands": [
-      { "command": "antigravityLoop.start", "title": "Antigravity Loop: Start" },
-      { "command": "antigravityLoop.stop", "title": "Antigravity Loop: Stop" },
-      { "command": "antigravityLoop.toggle", "title": "Antigravity Loop: Toggle" },
-      { "command": "antigravityLoop.resetCounter", "title": "Antigravity Loop: Reset Counter" }
+      {
+        "command": "antigravityLoop.start",
+        "title": "Antigravity Loop: Start"
+      },
+      {
+        "command": "antigravityLoop.stop",
+        "title": "Antigravity Loop: Stop"
+      },
+      {
+        "command": "antigravityLoop.toggle",
+        "title": "Antigravity Loop: Toggle"
+      },
+      {
+        "command": "antigravityLoop.resetCounter",
+        "title": "Antigravity Loop: Reset Counter"
+      },
+      {
+        "command": "antigravityLoop.calibrate",
+        "title": "Antigravity Loop: Calibrate Button Position"
+      }
     ],
     "configuration": {
       "title": "Antigravity Loop",
@@ -74,6 +94,16 @@
           "type": "number",
           "default": 5,
           "description": "Delay between simulated keystrokes (milliseconds)."
+        },
+        "antigravityLoop.buttonPixelX": {
+          "type": "number",
+          "default": -1,
+          "description": "Screen X coordinate of Antigravity's red stop button. Set via the 'Antigravity Loop: Calibrate Button Position' command. -1 means not yet calibrated."
+        },
+        "antigravityLoop.buttonPixelY": {
+          "type": "number",
+          "default": -1,
+          "description": "Screen Y coordinate of Antigravity's red stop button. Set via the 'Antigravity Loop: Calibrate Button Position' command. -1 means not yet calibrated."
         }
       }
     }
@@ -87,6 +117,7 @@
   "devDependencies": {
     "@types/node": "^20.0.0",
     "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^3.9.1",
     "typescript": "^5.3.0",
     "vitest": "^1.2.0"
   },

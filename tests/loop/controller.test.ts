@@ -21,6 +21,8 @@ const DEFAULT_CONFIG: LoopConfig = {
   clickOffsetX: -100,
   clickOffsetY: -60,
   typingDelayMs: 5,
+  buttonPixelX: 100,
+  buttonPixelY: 200,
 };
 
 function makeDetector(): IButtonDetector & { findStopButton: ReturnType<typeof vi.fn> } {
