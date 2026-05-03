@@ -12,7 +12,7 @@ A VSCode extension for [Google Antigravity](https://antigravity.google) that aut
 ## Installation
 
 ```bash
-git clone https://github.com/<you>/AntiNudge.git
+git clone https://github.com/rdh9616/AntiNudge.git
 cd AntiNudge
 npm install
 npx vsce package --allow-missing-repository
