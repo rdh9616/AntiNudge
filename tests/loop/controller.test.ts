@@ -23,6 +23,7 @@ const DEFAULT_CONFIG: LoopConfig = {
   typingDelayMs: 5,
   buttonPixelX: 100,
   buttonPixelY: 200,
+  autoFocusAntigravity: false,
 };
 
 function makeDetector(): IButtonDetector & { findStopButton: ReturnType<typeof vi.fn> } {

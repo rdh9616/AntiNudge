@@ -31,12 +31,14 @@ export type LoopConfig = {
   typingDelayMs: number;
   buttonPixelX: number;
   buttonPixelY: number;
+  autoFocusAntigravity: boolean;
 };
 
 export type SendOptions = {
   clickOffsetX: number;
   clickOffsetY: number;
   typingDelayMs: number;
+  autoFocus: boolean;
   shouldCancel: () => boolean;
 };
 

@@ -104,6 +104,11 @@
           "type": "number",
           "default": -1,
           "description": "Screen Y coordinate of Antigravity's red stop button. Set via the 'Antigravity Loop: Calibrate Button Position' command. -1 means not yet calibrated."
+        },
+        "antigravityLoop.autoFocusAntigravity": {
+          "type": "boolean",
+          "default": false,
+          "description": "When true, briefly bring Antigravity to the foreground before each send and restore the previous active window after. Lets you multitask while the loop runs. When false (default), the plugin only sends if Antigravity is already the active window."
         }
       }
     }

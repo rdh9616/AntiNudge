@@ -22,6 +22,8 @@ declare module '@nut-tree-fork/libnut/dist/import_libnut' {
     getMousePos(): Point;
     getActiveWindow(): number;
     getWindowTitle(handle: number): string;
+    getWindows(): number[];
+    focusWindow(handle: number): void;
   }
 
   export const libnut: Libnut;

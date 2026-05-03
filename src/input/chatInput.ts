@@ -17,12 +17,47 @@ export class WindowNotActiveError extends Error {
   }
 }
 
+const ANTIGRAVITY_TITLE_FRAGMENT = 'antigravity';
+
 export class ChatInput implements IChatInput {
   constructor(private readonly logger: Logger) {}
 
   async sendMessage(text: string, anchor: Position, opts: SendOptions): Promise<void> {
+    let originalWindow: number | null = null;
+
+    if (opts.autoFocus) {
+      try {
+        originalWindow = libnut.getActiveWindow();
+      } catch {
+        originalWindow = null;
+      }
+      const target = this._findAntigravityWindow();
+      if (target != null) {
+        try {
+          libnut.focusWindow(target);
+          await this._sleep(150);
+        } catch (err) {
+          this.logger.debug(`focusWindow failed: ${(err as Error).message}`);
+        }
+      }
+    }
+
+    try {
+      await this._send(text, anchor, opts);
+    } finally {
+      if (opts.autoFocus && originalWindow != null) {
+        try {
+          libnut.focusWindow(originalWindow);
+        } catch (err) {
+          this.logger.debug(`failed to restore previous window: ${(err as Error).message}`);
+        }
+      }
+    }
+  }
+
+  private async _send(text: string, anchor: Position, opts: SendOptions): Promise<void> {
     const activeTitle = this._getActiveWindowTitle();
-    if (!activeTitle.toLowerCase().includes('antigravity')) {
+    if (!this._isAntigravityTitle(activeTitle)) {
       this.logger.info(`refusing to send: active window is "${activeTitle}", not Antigravity`);
       throw new WindowNotActiveError(activeTitle);
     }
@@ -37,9 +72,8 @@ export class ChatInput implements IChatInput {
     await mouse.click(Button.LEFT);
     await this._sleep(80);
 
-    // Re-check active window AFTER the click — a modal dialog may have stolen focus.
     const postClickTitle = this._getActiveWindowTitle();
-    if (!postClickTitle.toLowerCase().includes('antigravity')) {
+    if (!this._isAntigravityTitle(postClickTitle)) {
       this.logger.info(`refusing to type: post-click active window is "${postClickTitle}"`);
       throw new WindowNotActiveError(postClickTitle);
     }
@@ -63,6 +97,24 @@ export class ChatInput implements IChatInput {
     await keyboard.releaseKey(Key.Return);
   }
 
+  private _findAntigravityWindow(): number | null {
+    try {
+      const handles = libnut.getWindows();
+      for (const h of handles) {
+        try {
+          if (this._isAntigravityTitle(libnut.getWindowTitle(h))) {
+            return h;
+          }
+        } catch {
+          // skip windows whose title can't be read
+        }
+      }
+    } catch (err) {
+      this.logger.debug(`enumerate windows failed: ${(err as Error).message}`);
+    }
+    return null;
+  }
+
   private _getActiveWindowTitle(): string {
     try {
       const handle = libnut.getActiveWindow();
@@ -71,6 +123,10 @@ export class ChatInput implements IChatInput {
       this.logger.debug(`failed to read active window title: ${(err as Error).message}`);
       return '';
     }
+  }
+
+  private _isAntigravityTitle(title: string): boolean {
+    return title.toLowerCase().includes(ANTIGRAVITY_TITLE_FRAGMENT);
   }
 
   private _sleep(ms: number): Promise<void> {

@@ -170,6 +170,7 @@ export class LoopController {
         clickOffsetX: cfg.clickOffsetX,
         clickOffsetY: cfg.clickOffsetY,
         typingDelayMs: cfg.typingDelayMs,
+        autoFocus: cfg.autoFocusAntigravity,
         shouldCancel: () => this._cancelled,
       });
     } catch (err) {

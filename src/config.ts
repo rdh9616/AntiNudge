@@ -22,5 +22,6 @@ export function readConfig(): LoopConfig {
     typingDelayMs: c.get<number>('typingDelayMs', 5),
     buttonPixelX: c.get<number>('buttonPixelX', -1),
     buttonPixelY: c.get<number>('buttonPixelY', -1),
+    autoFocusAntigravity: c.get<boolean>('autoFocusAntigravity', false),
   };
 }
