@@ -57,8 +57,7 @@ export class LoopController {
     this._anchor = null;
     this._missCount = 0;
     this._errorMessage = undefined;
-    this._setState(LoopState.CONFIRMING_RUNNING);
-    // CONFIRMING_RUNNING behavior implemented in Task 5
+    this._enterConfirmingRunning();
   }
 
   stop(): void {
@@ -101,5 +100,40 @@ export class LoopController {
       clearTimeout(this._timeoutHandle);
       this._timeoutHandle = null;
     }
+  }
+
+  private _enterConfirmingRunning(): void {
+    this._setState(LoopState.CONFIRMING_RUNNING);
+    const cfg = this.configProvider();
+    this._timeoutHandle = setTimeout(() => {
+      if (this._state === LoopState.CONFIRMING_RUNNING) {
+        this._enterError("Couldn't find Antigravity's stop button on screen. Make sure the agent is running and the window is visible, then try again.");
+      }
+    }, cfg.confirmRunningTimeoutMs);
+    this._pollHandle = setInterval(() => {
+      void this._confirmRunningTick();
+    }, cfg.pollIntervalMs);
+  }
+
+  private async _confirmRunningTick(): Promise<void> {
+    if (this._cancelled || this._state !== LoopState.CONFIRMING_RUNNING) return;
+    const found = await this.detector.findStopButton();
+    if (this._cancelled || this._state !== LoopState.CONFIRMING_RUNNING) return;
+    if (found) {
+      this._anchor = found;
+      this._clearTimers();
+      this._enterWatchingForIdle();
+    }
+  }
+
+  private _enterWatchingForIdle(): void {
+    // Implemented in Task 6
+    this._setState(LoopState.WATCHING_FOR_IDLE);
+  }
+
+  private _enterError(message: string): void {
+    this._clearTimers();
+    this._errorMessage = message;
+    this._setState(LoopState.ERROR);
   }
 }

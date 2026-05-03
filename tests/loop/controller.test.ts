@@ -80,3 +80,43 @@ describe('LoopController — basic lifecycle', () => {
     expect(captured).toEqual([LoopState.CONFIRMING_RUNNING]);
   });
 });
+
+describe('LoopController — CONFIRMING_RUNNING', () => {
+  let detector: ReturnType<typeof makeDetector>;
+  let chatInput: ReturnType<typeof makeChatInput>;
+  let controller: LoopController;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    detector = makeDetector();
+    chatInput = makeChatInput();
+    controller = new LoopController(() => DEFAULT_CONFIG, detector, chatInput);
+  });
+
+  afterEach(() => {
+    controller.stop();
+    vi.useRealTimers();
+  });
+
+  it('transitions to WATCHING_FOR_IDLE when button is found on first poll', async () => {
+    detector.findStopButton.mockResolvedValueOnce({ x: 100, y: 200 });
+    controller.start();
+    expect(controller.state).toBe(LoopState.CONFIRMING_RUNNING);
+    await vi.advanceTimersByTimeAsync(DEFAULT_CONFIG.pollIntervalMs);
+    expect(controller.state).toBe(LoopState.WATCHING_FOR_IDLE);
+  });
+
+  it('stays in CONFIRMING_RUNNING while button is not found', async () => {
+    detector.findStopButton.mockResolvedValue(null);
+    controller.start();
+    await vi.advanceTimersByTimeAsync(DEFAULT_CONFIG.pollIntervalMs * 5);
+    expect(controller.state).toBe(LoopState.CONFIRMING_RUNNING);
+  });
+
+  it('transitions to ERROR if button is never found within timeout', async () => {
+    detector.findStopButton.mockResolvedValue(null);
+    controller.start();
+    await vi.advanceTimersByTimeAsync(DEFAULT_CONFIG.confirmRunningTimeoutMs + 100);
+    expect(controller.state).toBe(LoopState.ERROR);
+  });
+});
