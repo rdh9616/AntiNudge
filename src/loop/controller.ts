@@ -7,6 +7,7 @@ import {
   type IButtonDetector,
   type IChatInput,
 } from './types';
+import { templateMessage } from '../config';
 
 export class LoopController {
   private _state: LoopState = LoopState.IDLE;
@@ -144,7 +145,7 @@ export class LoopController {
     } else {
       this._missCount += 1;
       const cfg = this.configProvider();
-      if (this._missCount >= cfg.idleConfirmPolls) {
+      if (this._missCount > cfg.idleConfirmPolls) {
         this._clearTimers();
         this._enterSending();
       }
@@ -152,8 +153,37 @@ export class LoopController {
   }
 
   private _enterSending(): void {
-    // Full implementation in Task 7
     this._setState(LoopState.SENDING);
+    void this._performSend();
+  }
+
+  private async _performSend(): Promise<void> {
+    if (!this._anchor) {
+      this._enterError('Internal error: no anchor saved before SENDING.');
+      return;
+    }
+    const cfg = this.configProvider();
+    const text = templateMessage(cfg.continueMessage, cfg.taskFile, cfg.progressFile);
+    const anchor = this._anchor;
+    try {
+      await this.chatInput.sendMessage(text, anchor, {
+        clickOffsetX: cfg.clickOffsetX,
+        clickOffsetY: cfg.clickOffsetY,
+        typingDelayMs: cfg.typingDelayMs,
+        shouldCancel: () => this._cancelled,
+      });
+    } catch (err) {
+      if (this._cancelled) return;
+      this._enterError(`Failed to send message: ${(err as Error).message}`);
+      return;
+    }
+    if (this._cancelled || this._state !== LoopState.SENDING) return;
+    this._enterWaitingForRestart();
+  }
+
+  private _enterWaitingForRestart(): void {
+    // Implemented in Task 8
+    this._setState(LoopState.WAITING_FOR_RESTART);
   }
 
   private _enterError(message: string): void {

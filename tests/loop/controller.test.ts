@@ -27,7 +27,11 @@ function makeDetector(): IButtonDetector & { findStopButton: ReturnType<typeof v
 }
 
 function makeChatInput(): IChatInput & { sendMessage: ReturnType<typeof vi.fn> } {
-  return { sendMessage: vi.fn().mockResolvedValue(undefined) } as any;
+  return {
+    sendMessage: vi.fn().mockImplementation(
+      () => new Promise<void>((r) => setTimeout(r, 5000)),
+    ),
+  } as any;
 }
 
 describe('LoopController — basic lifecycle', () => {
@@ -189,5 +193,78 @@ describe('LoopController — WATCHING_FOR_IDLE', () => {
     detector.findStopButton.mockResolvedValueOnce(null);
     await vi.advanceTimersByTimeAsync(DEFAULT_CONFIG.pollIntervalMs);
     expect(controller.state).toBe(LoopState.WATCHING_FOR_IDLE);
+  });
+});
+
+describe('LoopController — SENDING', () => {
+  let detector: ReturnType<typeof makeDetector>;
+  let chatInput: ReturnType<typeof makeChatInput>;
+  let controller: LoopController;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    detector = makeDetector();
+    chatInput = makeChatInput();
+    controller = new LoopController(() => DEFAULT_CONFIG, detector, chatInput);
+  });
+
+  afterEach(() => {
+    controller.stop();
+    vi.useRealTimers();
+  });
+
+  async function getIntoSending(anchor = { x: 100, y: 200 }): Promise<void> {
+    detector.findStopButton.mockResolvedValueOnce(anchor);
+    controller.start();
+    await vi.advanceTimersByTimeAsync(DEFAULT_CONFIG.pollIntervalMs);
+    detector.findStopButton.mockResolvedValue(null);
+    await vi.advanceTimersByTimeAsync(
+      DEFAULT_CONFIG.pollIntervalMs * (DEFAULT_CONFIG.idleConfirmPolls + 1),
+    );
+    expect(controller.state).toBe(LoopState.SENDING);
+  }
+
+  it('calls chatInput.sendMessage with templated message and saved anchor', async () => {
+    await getIntoSending({ x: 100, y: 200 });
+    await vi.runAllTimersAsync();
+    expect(chatInput.sendMessage).toHaveBeenCalledTimes(1);
+    const [text, anchor, opts] = chatInput.sendMessage.mock.calls[0];
+    expect(text).toBe('continue PRD.md progress.txt');
+    expect(anchor).toEqual({ x: 100, y: 200 });
+    expect(opts.clickOffsetX).toBe(DEFAULT_CONFIG.clickOffsetX);
+    expect(opts.clickOffsetY).toBe(DEFAULT_CONFIG.clickOffsetY);
+    expect(opts.typingDelayMs).toBe(DEFAULT_CONFIG.typingDelayMs);
+    expect(typeof opts.shouldCancel).toBe('function');
+  });
+
+  it('transitions to WAITING_FOR_RESTART after send resolves', async () => {
+    await getIntoSending();
+    await vi.runAllTimersAsync();
+    expect(controller.state).toBe(LoopState.WAITING_FOR_RESTART);
+  });
+
+  it('shouldCancel returns true after stop()', async () => {
+    let captured: (() => boolean) | null = null;
+    chatInput.sendMessage = vi.fn().mockImplementation(async (_t, _a, opts) => {
+      captured = opts.shouldCancel;
+      // simulate slow typing
+      await new Promise((r) => setTimeout(r, 10000));
+    });
+    await getIntoSending();
+    expect(captured).not.toBeNull();
+    expect(captured!()).toBe(false);
+    controller.stop();
+    expect(captured!()).toBe(true);
+    expect(controller.state).toBe(LoopState.IDLE);
+  });
+
+  it('does not transition to WAITING_FOR_RESTART if stop() was called during send', async () => {
+    chatInput.sendMessage = vi.fn().mockImplementation(async () => {
+      await new Promise((r) => setTimeout(r, 100));
+    });
+    await getIntoSending();
+    controller.stop();
+    await vi.runAllTimersAsync();
+    expect(controller.state).toBe(LoopState.IDLE);
   });
 });
