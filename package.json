@@ -1,0 +1,96 @@
+{
+  "name": "antigravity-loop",
+  "displayName": "Antigravity Loop",
+  "description": "Auto-prompts the Antigravity agent to keep working through a task list.",
+  "version": "0.1.0",
+  "publisher": "local",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": ["Other"],
+  "main": "./dist/extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "contributes": {
+    "commands": [
+      { "command": "antigravityLoop.start", "title": "Antigravity Loop: Start" },
+      { "command": "antigravityLoop.stop", "title": "Antigravity Loop: Stop" },
+      { "command": "antigravityLoop.toggle", "title": "Antigravity Loop: Toggle" },
+      { "command": "antigravityLoop.resetCounter", "title": "Antigravity Loop: Reset Counter" }
+    ],
+    "configuration": {
+      "title": "Antigravity Loop",
+      "properties": {
+        "antigravityLoop.iterations": {
+          "type": "number",
+          "default": 50,
+          "description": "Maximum continue messages to send before stopping."
+        },
+        "antigravityLoop.taskFile": {
+          "type": "string",
+          "default": "PRD.md",
+          "description": "Filename referenced in the continue message."
+        },
+        "antigravityLoop.progressFile": {
+          "type": "string",
+          "default": "progress.txt",
+          "description": "Filename for recording task completions."
+        },
+        "antigravityLoop.continueMessage": {
+          "type": "string",
+          "default": "Can you continue working the tasks from the {taskFile} file. Record your completed task in the {progressFile} file",
+          "description": "Message sent to the agent. Supports {taskFile} and {progressFile} placeholders."
+        },
+        "antigravityLoop.pollIntervalMs": {
+          "type": "number",
+          "default": 1000,
+          "description": "How often to scan for the red stop button (milliseconds)."
+        },
+        "antigravityLoop.idleConfirmPolls": {
+          "type": "number",
+          "default": 2,
+          "description": "Consecutive missed scans needed to confirm the agent is idle."
+        },
+        "antigravityLoop.confirmRunningTimeoutMs": {
+          "type": "number",
+          "default": 30000,
+          "description": "Max wait for the stop button to appear after Start (milliseconds)."
+        },
+        "antigravityLoop.restartTimeoutMs": {
+          "type": "number",
+          "default": 30000,
+          "description": "Max wait for the agent to react to a sent message (milliseconds)."
+        },
+        "antigravityLoop.clickOffsetX": {
+          "type": "number",
+          "default": -100,
+          "description": "X offset (pixels) from the button anchor to click for chat input focus."
+        },
+        "antigravityLoop.clickOffsetY": {
+          "type": "number",
+          "default": -60,
+          "description": "Y offset (pixels) from the button anchor to click for chat input focus."
+        },
+        "antigravityLoop.typingDelayMs": {
+          "type": "number",
+          "default": 5,
+          "description": "Delay between simulated keystrokes (milliseconds)."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.85.0",
+    "typescript": "^5.3.0",
+    "vitest": "^1.2.0"
+  },
+  "dependencies": {
+    "@nut-tree-fork/nut-js": "^4.2.0"
+  }
+}
