@@ -106,9 +106,8 @@ export class LoopController {
     this._setState(LoopState.CONFIRMING_RUNNING);
     const cfg = this.configProvider();
     this._timeoutHandle = setTimeout(() => {
-      if (this._state === LoopState.CONFIRMING_RUNNING) {
-        this._enterError("Couldn't find Antigravity's stop button on screen. Make sure the agent is running and the window is visible, then try again.");
-      }
+      if (this._cancelled || this._state !== LoopState.CONFIRMING_RUNNING) return;
+      this._enterError("Couldn't find Antigravity's stop button on screen. Make sure the agent is running and the window is visible, then try again.");
     }, cfg.confirmRunningTimeoutMs);
     this._pollHandle = setInterval(() => {
       void this._confirmRunningTick();

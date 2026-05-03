@@ -118,5 +118,6 @@ describe('LoopController — CONFIRMING_RUNNING', () => {
     controller.start();
     await vi.advanceTimersByTimeAsync(DEFAULT_CONFIG.confirmRunningTimeoutMs + 100);
     expect(controller.state).toBe(LoopState.ERROR);
+    expect(controller.getStatus().errorMessage).toContain("Couldn't find Antigravity's stop button");
   });
 });
