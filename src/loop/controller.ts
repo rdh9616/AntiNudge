@@ -145,7 +145,7 @@ export class LoopController {
     } else {
       this._missCount += 1;
       const cfg = this.configProvider();
-      if (this._missCount > cfg.idleConfirmPolls) {
+      if (this._missCount >= cfg.idleConfirmPolls) {
         this._clearTimers();
         this._enterSending();
       }

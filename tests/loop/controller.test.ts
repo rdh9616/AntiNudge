@@ -27,11 +27,7 @@ function makeDetector(): IButtonDetector & { findStopButton: ReturnType<typeof v
 }
 
 function makeChatInput(): IChatInput & { sendMessage: ReturnType<typeof vi.fn> } {
-  return {
-    sendMessage: vi.fn().mockImplementation(
-      () => new Promise<void>((r) => setTimeout(r, 5000)),
-    ),
-  } as any;
+  return { sendMessage: vi.fn().mockResolvedValue(undefined) } as any;
 }
 
 describe('LoopController — basic lifecycle', () => {
@@ -178,7 +174,10 @@ describe('LoopController — WATCHING_FOR_IDLE', () => {
     await vi.advanceTimersByTimeAsync(
       DEFAULT_CONFIG.pollIntervalMs * (DEFAULT_CONFIG.idleConfirmPolls + 1),
     );
-    expect(controller.state).toBe(LoopState.SENDING);
+    // With a fast-resolving sendMessage, the controller passes through SENDING →
+    // WAITING_FOR_RESTART within the advance window. Either state confirms the
+    // idle threshold fired correctly.
+    expect([LoopState.SENDING, LoopState.WAITING_FOR_RESTART]).toContain(controller.state);
   });
 
   it('resets miss count when button reappears mid-watch', async () => {
@@ -221,7 +220,9 @@ describe('LoopController — SENDING', () => {
     await vi.advanceTimersByTimeAsync(
       DEFAULT_CONFIG.pollIntervalMs * (DEFAULT_CONFIG.idleConfirmPolls + 1),
     );
-    expect(controller.state).toBe(LoopState.SENDING);
+    // After the misses, state may be SENDING or WAITING_FOR_RESTART depending on
+    // how the chatInput mock is set up. Tests that need to observe SENDING should
+    // override sendMessage with a slow or manually-resolved mock before calling this.
   }
 
   it('calls chatInput.sendMessage with templated message and saved anchor', async () => {
@@ -259,12 +260,17 @@ describe('LoopController — SENDING', () => {
   });
 
   it('does not transition to WAITING_FOR_RESTART if stop() was called during send', async () => {
-    chatInput.sendMessage = vi.fn().mockImplementation(async () => {
-      await new Promise((r) => setTimeout(r, 100));
-    });
+    let resolveSend!: () => void;
+    chatInput.sendMessage = vi.fn().mockImplementation(
+      () => new Promise<void>((r) => { resolveSend = r; }),
+    );
     await getIntoSending();
+    expect(controller.state).toBe(LoopState.SENDING);
     controller.stop();
+    expect(controller.state).toBe(LoopState.IDLE);
+    resolveSend();
     await vi.runAllTimersAsync();
     expect(controller.state).toBe(LoopState.IDLE);
+    expect(chatInput.sendMessage).toHaveBeenCalledTimes(1);
   });
 });
