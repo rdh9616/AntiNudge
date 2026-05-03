@@ -9,7 +9,7 @@ export class StatusBar {
 
   constructor(controller: LoopController) {
     this.item = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
-    this.item.command = 'antigravityLoop.toggle';
+    this.item.command = 'antinudge.toggle';
     this.item.show();
     this._render(controller.getStatus());
     this.disposeListener = controller.onStateChange((s) => this._render(s));
@@ -24,38 +24,38 @@ export class StatusBar {
     const counter = `${status.iteration}/${status.maxIterations}`;
     switch (status.state) {
       case LoopState.IDLE:
-        this.item.text = '$(play-circle) Antigravity Loop';
+        this.item.text = '$(play-circle) AntiNudge';
         this.item.tooltip = `Click to start (${status.maxIterations} iterations configured)`;
         this.item.backgroundColor = undefined;
         break;
       case LoopState.CONFIRMING_RUNNING:
-        this.item.text = `$(sync~spin) Antigravity ${counter}`;
+        this.item.text = `$(sync~spin) AntiNudge ${counter}`;
         this.item.tooltip = 'Looking for the agent...';
         break;
       case LoopState.WATCHING_FOR_IDLE:
-        this.item.text = `$(eye) Antigravity ${counter}`;
+        this.item.text = `$(eye) AntiNudge ${counter}`;
         this.item.tooltip = `Watching for agent to finish iteration ${status.iteration + 1}`;
         break;
       case LoopState.SENDING:
-        this.item.text = `$(arrow-right) Antigravity ${counter}`;
+        this.item.text = `$(arrow-right) AntiNudge ${counter}`;
         this.item.tooltip = 'Sending continue message...';
         break;
       case LoopState.WAITING_FOR_RESTART:
-        this.item.text = `$(clock) Antigravity ${counter}`;
+        this.item.text = `$(clock) AntiNudge ${counter}`;
         this.item.tooltip = 'Waiting for agent to restart...';
         break;
       case LoopState.COMPLETED:
-        this.item.text = `$(check) Antigravity ${counter}`;
+        this.item.text = `$(check) AntiNudge ${counter}`;
         this.item.tooltip = 'Loop completed. Click to reset.';
         if (this.lastShownNotificationState !== LoopState.COMPLETED) {
           void vscode.window.showInformationMessage(
-            `Antigravity Loop completed ${status.iteration} iterations.`,
+            `AntiNudge completed ${status.iteration} iterations.`,
           );
           this.lastShownNotificationState = LoopState.COMPLETED;
         }
         break;
       case LoopState.ERROR:
-        this.item.text = '$(error) Antigravity (error)';
+        this.item.text = '$(error) AntiNudge (error)';
         this.item.tooltip = status.errorMessage ?? 'Error';
         this.item.backgroundColor = new vscode.ThemeColor('statusBarItem.errorBackground');
         if (this.lastShownNotificationState !== LoopState.ERROR && status.errorMessage) {

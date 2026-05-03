@@ -4,7 +4,7 @@ export class Logger {
   private readonly channel: vscode.OutputChannel;
 
   constructor() {
-    this.channel = vscode.window.createOutputChannel('Antigravity Loop');
+    this.channel = vscode.window.createOutputChannel('AntiNudge');
   }
 
   info(msg: string): void {

@@ -8,23 +8,23 @@ export function registerCommands(
   controller: LoopController,
 ): void {
   context.subscriptions.push(
-    vscode.commands.registerCommand('antigravityLoop.start', () => {
+    vscode.commands.registerCommand('antinudge.start', () => {
       controller.start();
     }),
-    vscode.commands.registerCommand('antigravityLoop.stop', () => {
+    vscode.commands.registerCommand('antinudge.stop', () => {
       controller.stop();
     }),
-    vscode.commands.registerCommand('antigravityLoop.toggle', () => {
+    vscode.commands.registerCommand('antinudge.toggle', () => {
       if (controller.state === LoopState.IDLE) {
         controller.start();
       } else {
         controller.stop();
       }
     }),
-    vscode.commands.registerCommand('antigravityLoop.resetCounter', () => {
+    vscode.commands.registerCommand('antinudge.resetCounter', () => {
       controller.resetCounter();
     }),
-    vscode.commands.registerCommand('antigravityLoop.calibrate', async () => {
+    vscode.commands.registerCommand('antinudge.calibrate', async () => {
       const seconds = 3;
       for (let i = seconds; i > 0; i -= 1) {
         vscode.window.setStatusBarMessage(
@@ -34,11 +34,11 @@ export function registerCommands(
         await new Promise((r) => setTimeout(r, 1000));
       }
       const pos = libnut.getMousePos();
-      const cfg = vscode.workspace.getConfiguration('antigravityLoop');
+      const cfg = vscode.workspace.getConfiguration('antinudge');
       await cfg.update('buttonPixelX', pos.x, vscode.ConfigurationTarget.Global);
       await cfg.update('buttonPixelY', pos.y, vscode.ConfigurationTarget.Global);
       void vscode.window.showInformationMessage(
-        `Antigravity Loop calibrated: button at (${pos.x}, ${pos.y}). You can now run "Antigravity Loop: Start".`,
+        `AntiNudge calibrated: button at (${pos.x}, ${pos.y}). You can now run "AntiNudge: Start".`,
       );
     }),
   );

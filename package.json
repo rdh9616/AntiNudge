@@ -1,7 +1,7 @@
 {
-  "name": "antigravity-loop",
-  "displayName": "Antigravity Loop",
-  "description": "Auto-prompts the Antigravity agent to keep working through a task list.",
+  "name": "antinudge",
+  "displayName": "AntiNudge",
+  "description": "Auto-prompts Google Antigravity's AI agent to keep working through a task list.",
   "version": "0.1.0",
   "publisher": "local",
   "engines": {
@@ -17,95 +17,95 @@
   "contributes": {
     "commands": [
       {
-        "command": "antigravityLoop.start",
-        "title": "Antigravity Loop: Start"
+        "command": "antinudge.start",
+        "title": "AntiNudge: Start"
       },
       {
-        "command": "antigravityLoop.stop",
-        "title": "Antigravity Loop: Stop"
+        "command": "antinudge.stop",
+        "title": "AntiNudge: Stop"
       },
       {
-        "command": "antigravityLoop.toggle",
-        "title": "Antigravity Loop: Toggle"
+        "command": "antinudge.toggle",
+        "title": "AntiNudge: Toggle"
       },
       {
-        "command": "antigravityLoop.resetCounter",
-        "title": "Antigravity Loop: Reset Counter"
+        "command": "antinudge.resetCounter",
+        "title": "AntiNudge: Reset Counter"
       },
       {
-        "command": "antigravityLoop.calibrate",
-        "title": "Antigravity Loop: Calibrate Button Position"
+        "command": "antinudge.calibrate",
+        "title": "AntiNudge: Calibrate Button Position"
       }
     ],
     "configuration": {
-      "title": "Antigravity Loop",
+      "title": "AntiNudge",
       "properties": {
-        "antigravityLoop.iterations": {
+        "antinudge.iterations": {
           "type": "number",
           "default": 50,
           "description": "Maximum continue messages to send before stopping."
         },
-        "antigravityLoop.taskFile": {
+        "antinudge.taskFile": {
           "type": "string",
           "default": "PRD.md",
           "description": "Filename referenced in the continue message."
         },
-        "antigravityLoop.progressFile": {
+        "antinudge.progressFile": {
           "type": "string",
           "default": "progress.txt",
           "description": "Filename for recording task completions."
         },
-        "antigravityLoop.continueMessage": {
+        "antinudge.continueMessage": {
           "type": "string",
           "default": "Can you continue working the tasks from the {taskFile} file. Record your completed task in the {progressFile} file.",
           "description": "Message sent to the agent. Supports {taskFile} and {progressFile} placeholders."
         },
-        "antigravityLoop.pollIntervalMs": {
+        "antinudge.pollIntervalMs": {
           "type": "number",
           "default": 1000,
           "description": "How often to scan for the red stop button (milliseconds)."
         },
-        "antigravityLoop.idleConfirmPolls": {
+        "antinudge.idleConfirmPolls": {
           "type": "number",
           "default": 2,
           "description": "Consecutive missed scans needed to confirm the agent is idle."
         },
-        "antigravityLoop.confirmRunningTimeoutMs": {
+        "antinudge.confirmRunningTimeoutMs": {
           "type": "number",
           "default": 30000,
           "description": "Max wait for the stop button to appear after Start (milliseconds)."
         },
-        "antigravityLoop.restartTimeoutMs": {
+        "antinudge.restartTimeoutMs": {
           "type": "number",
           "default": 30000,
           "description": "Max wait for the agent to react to a sent message (milliseconds)."
         },
-        "antigravityLoop.clickOffsetX": {
+        "antinudge.clickOffsetX": {
           "type": "number",
           "default": -100,
           "description": "X offset (pixels) from the button anchor to click for chat input focus."
         },
-        "antigravityLoop.clickOffsetY": {
+        "antinudge.clickOffsetY": {
           "type": "number",
           "default": -60,
           "description": "Y offset (pixels) from the button anchor to click for chat input focus."
         },
-        "antigravityLoop.typingDelayMs": {
+        "antinudge.typingDelayMs": {
           "type": "number",
           "default": 5,
           "description": "Delay between simulated keystrokes (milliseconds)."
         },
-        "antigravityLoop.buttonPixelX": {
+        "antinudge.buttonPixelX": {
           "type": "number",
           "default": -1,
-          "description": "Screen X coordinate of Antigravity's red stop button. Set via the 'Antigravity Loop: Calibrate Button Position' command. -1 means not yet calibrated."
+          "description": "Screen X coordinate of Antigravity's red stop button. Set via the 'AntiNudge: Calibrate Button Position' command. -1 means not yet calibrated."
         },
-        "antigravityLoop.buttonPixelY": {
+        "antinudge.buttonPixelY": {
           "type": "number",
           "default": -1,
-          "description": "Screen Y coordinate of Antigravity's red stop button. Set via the 'Antigravity Loop: Calibrate Button Position' command. -1 means not yet calibrated."
+          "description": "Screen Y coordinate of Antigravity's red stop button. Set via the 'AntiNudge: Calibrate Button Position' command. -1 means not yet calibrated."
         },
-        "antigravityLoop.autoFocusAntigravity": {
+        "antinudge.autoFocusAntigravity": {
           "type": "boolean",
           "default": false,
           "description": "When true, briefly bring Antigravity to the foreground before each send and restore the previous active window after. Lets you multitask while the loop runs. When false (default), the plugin only sends if Antigravity is already the active window."

@@ -14,7 +14,7 @@ export class ButtonDetector implements IButtonDetector {
   async findStopButton(): Promise<Position | null> {
     const cfg = this.configProvider();
     if (cfg.buttonPixelX < 0 || cfg.buttonPixelY < 0) {
-      this.logger.debug('button position not calibrated; run "Antigravity Loop: Calibrate Button Position"');
+      this.logger.debug('button position not calibrated; run "AntiNudge: Calibrate Button Position"');
       return null;
     }
     try {

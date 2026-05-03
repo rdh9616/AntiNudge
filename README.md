@@ -1,32 +1,56 @@
-# Antigravity Loop
+# AntiNudge
 
-A VSCode extension for Antigravity that auto-prompts the AI agent to continue working through a task list for a configurable number of iterations.
+A VSCode extension for [Google Antigravity](https://antigravity.google) that auto-prompts the AI agent to continue working through a task list — so you don't have to keep nudging it. Configurable iteration count, calibrated pixel-color detection, and an optional auto-focus mode for hands-off multitasking.
 
 ## How it works
 
-1. You manually kick off the agent with a task list (e.g. "Start working tasks in PRD.md, record progress in progress.txt").
-2. You run `Antigravity Loop: Start`.
-3. The plugin watches the chat panel for the red stop button. When it disappears (agent idle), the plugin types the configured continue message and presses Enter.
+1. You manually kick off the agent with a task list (e.g. *"Start working tasks in PRD.md, record progress in progress.txt"*).
+2. You run **`AntiNudge: Start`**.
+3. The plugin watches a single calibrated pixel in Antigravity's chat panel. When the red stop button is gone (agent idle), it clicks the chat input, types the configured continue message, and presses Enter.
 4. Repeats until the configured number of iterations (default 50) is reached.
 
 ## Installation
 
-1. Clone this repo into your workspace.
-2. Run `npm install`.
-3. Run `npm run compile`.
-4. Press `F5` in VSCode/Antigravity to launch a development host with the extension loaded, or package with `vsce package` and install the `.vsix`.
+```bash
+git clone https://github.com/<you>/AntiNudge.git
+cd AntiNudge
+npm install
+npx vsce package --allow-missing-repository
+```
+
+Then in Antigravity: Extensions panel → `…` menu → **Install from VSIX...** → pick the generated `.vsix` → reload window.
 
 ### nut-js native binaries
 
-The extension uses `@nut-tree-fork/nut-js` for desktop automation. On Windows it should install prebuilt binaries. If install fails, you may need:
+AntiNudge uses `@nut-tree-fork/nut-js` and `@nut-tree-fork/libnut` for desktop automation. On Windows the prebuilt binaries install automatically. If install fails, you may need Python 3 and Visual Studio Build Tools, then `npm install` again.
 
-- Python 3
-- Visual Studio Build Tools
-- Run `npm install` again after installing those.
+## First-run setup: calibrate the button position
+
+Before the first run you must tell AntiNudge where Antigravity's red stop button lives on your screen.
+
+1. In Antigravity, prompt the agent to do anything so it starts working — the **red stop button** must be visible in the chat input.
+2. Open the command palette (`Ctrl+Shift+P`) and run **`AntiNudge: Calibrate Button Position`**.
+3. You'll see a status-bar countdown. **During the countdown**, hover your mouse cursor over the red square (anywhere bright-red is fine).
+4. When the countdown hits 0, the plugin records your cursor's screen coordinates and shows a confirmation toast.
+
+You only need to recalibrate if you move/resize the Antigravity window or change display scaling.
+
+## Usage
+
+1. Have your `PRD.md` (or whatever task file you configured) open in Antigravity.
+2. Prompt the agent: *"Work through tasks in PRD.md, record completions in progress.txt"*.
+3. Once the agent is actively working (red stop button visible), run **`AntiNudge: Start`** from the command palette or click the status bar item.
+4. Walk away. The plugin will keep nudging the agent forward until the iteration count is exhausted.
+5. Stop at any time with **`AntiNudge: Stop`** or by clicking the status bar item.
+
+**Important safety constraints:**
+- The plugin only types if the active window's title contains "Antigravity". This stops it from typing into the wrong window if focus shifts.
+- It does **not** clear the chat input before typing, so if there's stale text the message gets appended (not destructive).
+- Hard 30-second timeout in `WAITING_FOR_RESTART` means a stuck loop self-aborts.
 
 ## Configuration
 
-Available under `antigravityLoop.*` in VSCode settings.
+All settings under `antinudge.*` in VSCode settings.
 
 **Standard:**
 - `iterations` (default `50`) — max continue messages to send.
@@ -34,44 +58,47 @@ Available under `antigravityLoop.*` in VSCode settings.
 - `progressFile` (default `"progress.txt"`) — filename for completions.
 - `continueMessage` — message template; supports `{taskFile}` and `{progressFile}` placeholders.
 
-**Advanced:**
+**Calibration (set automatically by the Calibrate command):**
+- `buttonPixelX`, `buttonPixelY` — screen coords of the red stop button. `-1` means uncalibrated.
+
+**Multitasking:**
+- `autoFocusAntigravity` (default `false`) — when `true`, AntiNudge briefly brings Antigravity to the foreground before each send and restores your previous active window after. Lets you keep working in another window while the loop runs. When `false`, AntiNudge skips the send if Antigravity isn't the active window.
+
+**Advanced (rarely touched):**
 - `pollIntervalMs`, `idleConfirmPolls`, `confirmRunningTimeoutMs`, `restartTimeoutMs`, `clickOffsetX`, `clickOffsetY`, `typingDelayMs`. See settings UI for details.
 
-## Usage
+## Commands
 
-1. In Antigravity, open your project containing `PRD.md`.
-2. Manually prompt the agent: "Start working through the tasks in PRD.md, recording each completion in progress.txt".
-3. Once the agent is working (red stop button visible in chat), run `Antigravity Loop: Start` from the command palette OR click the status bar item.
-4. Walk away. The plugin will keep prompting "continue" until iterations are exhausted.
-5. Stop at any time with `Antigravity Loop: Stop` or by clicking the status bar item.
+| Command | What it does |
+|---|---|
+| `AntiNudge: Start` | Begin the loop (agent must already be running). |
+| `AntiNudge: Stop` | Cancel the loop. |
+| `AntiNudge: Toggle` | Start or stop based on current state. Bound to the status-bar click. |
+| `AntiNudge: Reset Counter` | Clear COMPLETED/ERROR state, return to IDLE. |
+| `AntiNudge: Calibrate Button Position` | Capture cursor coords for pixel detection. |
 
-**Important:** Keep the Antigravity window visible during the loop. The plugin uses screen-based detection and synthetic keystrokes — it cannot work against a minimized or covered window.
+## Smoke test
 
-## Manual Smoke Test (development)
+After install + calibrate, run a quick 2-iteration test:
 
-Use this checklist to verify the full plugin end-to-end:
-
-1. Set `antigravityLoop.iterations` to `2` for a quick test.
+1. Set `antinudge.iterations` to `2`.
 2. Create a tiny `PRD.md` with two trivial tasks.
-3. In Antigravity, manually prompt: "Start working tasks in PRD.md, record progress in progress.txt".
-4. Wait for the agent to start (red stop button visible).
-5. Run `Antigravity Loop: Start`.
-6. Verify the status bar shows `$(eye) Antigravity 0/2` while the agent works.
-7. When the agent stops, verify the plugin types the continue message and the agent restarts.
-8. Verify counter increments to `1/2` after the first restart.
-9. Verify the loop stops after the second iteration, status bar shows `$(check) Antigravity 2/2`, and a notification toast appears.
-10. Run `Antigravity Loop: Stop` mid-run on a separate test to verify clean cancellation.
-
-If detection misses fire (button not found despite agent working):
-- Re-capture `assets/stop-button.png` from your current Antigravity install.
-- Adjust `clickOffsetX` / `clickOffsetY` if typing lands in the wrong place.
-- Increase `typingDelayMs` if Antigravity drops keystrokes.
+3. Manually prompt the agent: *"Work through tasks in PRD.md, record progress in progress.txt"*.
+4. When the red stop button appears, run `AntiNudge: Start`.
+5. Verify status bar transitions through states (`$(eye)` watching → `$(arrow-right)` sending → `$(clock)` waiting → back to `$(eye)`).
+6. Verify counter advances to `1/2` then `2/2`.
+7. Verify a "completed 2 iterations" toast at the end.
 
 ## Troubleshooting
 
-- **"Couldn't find Antigravity's stop button"** — the reference image doesn't match your Antigravity install. Re-capture `assets/stop-button.png`.
-- **Plugin types but agent doesn't react** — chat input wasn't focused. Adjust `clickOffsetX` / `clickOffsetY` so the click lands inside the chat input box.
-- **Multi-monitor setup** — v1 scans the primary monitor only. Move Antigravity to your primary display.
-- **HiDPI scaling issues** — re-capture the reference image at your current display scale.
+- **"Antigravity not active" / send skipped repeatedly** — either keep the Antigravity window focused, or enable `antinudge.autoFocusAntigravity`.
+- **Plugin clicks but typing goes to wrong place** — adjust `clickOffsetX` / `clickOffsetY` so the click lands inside the chat input box (relative to the calibrated red-button position).
+- **Detection always says "not red"** — the calibration drifted (window moved, theme changed). Re-run `AntiNudge: Calibrate Button Position`.
+- **Multi-monitor setup** — v1 scans the primary monitor only. Place Antigravity on the primary display.
+- **HiDPI / display scaling** — recalibrate after changing scaling.
 
-Open the `Antigravity Loop` Output channel for verbose state-transition logs.
+Open the `AntiNudge` Output channel for verbose pixel samples and state-transition logs — that's the first place to look when something doesn't behave as expected.
+
+## License
+
+MIT

@@ -13,7 +13,7 @@ let controller: LoopController | null = null;
 
 export function activate(context: vscode.ExtensionContext): void {
   logger = new Logger();
-  logger.info('Antigravity Loop activated');
+  logger.info('AntiNudge activated');
 
   let detector: ButtonDetector;
   let chatInput: ChatInput;
@@ -23,7 +23,7 @@ export function activate(context: vscode.ExtensionContext): void {
   } catch (err) {
     logger.error(`Failed to initialize nut-js: ${(err as Error).message}`);
     void vscode.window.showErrorMessage(
-      'Antigravity Loop requires nut-js native binaries. See README for setup.',
+      'AntiNudge requires nut-js native binaries. See README for setup.',
     );
     return;
   }

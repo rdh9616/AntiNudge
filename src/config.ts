@@ -4,7 +4,7 @@ import type { LoopConfig } from './loop/types';
 export { templateMessage } from './template';
 
 export function readConfig(): LoopConfig {
-  const c = vscode.workspace.getConfiguration('antigravityLoop');
+  const c = vscode.workspace.getConfiguration('antinudge');
   return {
     iterations: c.get<number>('iterations', 50),
     taskFile: c.get<string>('taskFile', 'PRD.md'),
