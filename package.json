@@ -37,7 +37,7 @@
         },
         "antigravityLoop.continueMessage": {
           "type": "string",
-          "default": "Can you continue working the tasks from the {taskFile} file. Record your completed task in the {progressFile} file",
+          "default": "Can you continue working the tasks from the {taskFile} file. Record your completed task in the {progressFile} file.",
           "description": "Message sent to the agent. Supports {taskFile} and {progressFile} placeholders."
         },
         "antigravityLoop.pollIntervalMs": {
