@@ -121,3 +121,73 @@ describe('LoopController — CONFIRMING_RUNNING', () => {
     expect(controller.getStatus().errorMessage).toContain("Couldn't find Antigravity's stop button");
   });
 });
+
+describe('LoopController — WATCHING_FOR_IDLE', () => {
+  let detector: ReturnType<typeof makeDetector>;
+  let chatInput: ReturnType<typeof makeChatInput>;
+  let controller: LoopController;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    detector = makeDetector();
+    chatInput = makeChatInput();
+    controller = new LoopController(() => DEFAULT_CONFIG, detector, chatInput);
+  });
+
+  afterEach(() => {
+    controller.stop();
+    vi.useRealTimers();
+  });
+
+  async function getIntoWatching(buttonPos = { x: 100, y: 200 }): Promise<void> {
+    detector.findStopButton.mockResolvedValueOnce(buttonPos);
+    controller.start();
+    await vi.advanceTimersByTimeAsync(DEFAULT_CONFIG.pollIntervalMs);
+    expect(controller.state).toBe(LoopState.WATCHING_FOR_IDLE);
+  }
+
+  it('stays in WATCHING_FOR_IDLE when button is still found', async () => {
+    await getIntoWatching();
+    detector.findStopButton.mockResolvedValue({ x: 100, y: 200 });
+    await vi.advanceTimersByTimeAsync(DEFAULT_CONFIG.pollIntervalMs * 3);
+    expect(controller.state).toBe(LoopState.WATCHING_FOR_IDLE);
+  });
+
+  it('updates anchor when button moves', async () => {
+    await getIntoWatching({ x: 100, y: 200 });
+    detector.findStopButton.mockResolvedValue({ x: 300, y: 400 });
+    await vi.advanceTimersByTimeAsync(DEFAULT_CONFIG.pollIntervalMs);
+    // Verified indirectly via SENDING test in Task 7 (anchor passed to chatInput).
+    expect(controller.state).toBe(LoopState.WATCHING_FOR_IDLE);
+  });
+
+  it('does not transition after a single miss', async () => {
+    await getIntoWatching();
+    detector.findStopButton.mockResolvedValue(null);
+    await vi.advanceTimersByTimeAsync(DEFAULT_CONFIG.pollIntervalMs); // 1 miss
+    expect(controller.state).toBe(LoopState.WATCHING_FOR_IDLE);
+  });
+
+  it('transitions to SENDING after idleConfirmPolls consecutive misses', async () => {
+    await getIntoWatching();
+    detector.findStopButton.mockResolvedValue(null);
+    await vi.advanceTimersByTimeAsync(
+      DEFAULT_CONFIG.pollIntervalMs * (DEFAULT_CONFIG.idleConfirmPolls + 1),
+    );
+    expect(controller.state).toBe(LoopState.SENDING);
+  });
+
+  it('resets miss count when button reappears mid-watch', async () => {
+    await getIntoWatching();
+    // 1 miss
+    detector.findStopButton.mockResolvedValueOnce(null);
+    await vi.advanceTimersByTimeAsync(DEFAULT_CONFIG.pollIntervalMs);
+    // hit (resets)
+    detector.findStopButton.mockResolvedValueOnce({ x: 100, y: 200 });
+    await vi.advanceTimersByTimeAsync(DEFAULT_CONFIG.pollIntervalMs);
+    // 1 more miss — should NOT trigger SENDING because count was reset
+    detector.findStopButton.mockResolvedValueOnce(null);
+    await vi.advanceTimersByTimeAsync(DEFAULT_CONFIG.pollIntervalMs);
+    expect(controller.state).toBe(LoopState.WATCHING_FOR_IDLE);
+  });
+});

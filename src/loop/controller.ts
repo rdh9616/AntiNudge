@@ -126,8 +126,34 @@ export class LoopController {
   }
 
   private _enterWatchingForIdle(): void {
-    // Implemented in Task 6
+    this._missCount = 0;
     this._setState(LoopState.WATCHING_FOR_IDLE);
+    const cfg = this.configProvider();
+    this._pollHandle = setInterval(() => {
+      void this._watchForIdleTick();
+    }, cfg.pollIntervalMs);
+  }
+
+  private async _watchForIdleTick(): Promise<void> {
+    if (this._cancelled || this._state !== LoopState.WATCHING_FOR_IDLE) return;
+    const found = await this.detector.findStopButton();
+    if (this._cancelled || this._state !== LoopState.WATCHING_FOR_IDLE) return;
+    if (found) {
+      this._anchor = found;
+      this._missCount = 0;
+    } else {
+      this._missCount += 1;
+      const cfg = this.configProvider();
+      if (this._missCount >= cfg.idleConfirmPolls) {
+        this._clearTimers();
+        this._enterSending();
+      }
+    }
+  }
+
+  private _enterSending(): void {
+    // Full implementation in Task 7
+    this._setState(LoopState.SENDING);
   }
 
   private _enterError(message: string): void {
