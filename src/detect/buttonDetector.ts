@@ -1,4 +1,4 @@
-import * as libnut from '@nut-tree-fork/libnut';
+import { libnut } from '@nut-tree-fork/libnut/dist/import_libnut';
 import type { IButtonDetector, LoopConfig, Position } from '../loop/types';
 import { Logger } from '../logger';
 

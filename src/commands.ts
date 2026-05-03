@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import * as libnut from '@nut-tree-fork/libnut';
+import { libnut } from '@nut-tree-fork/libnut/dist/import_libnut';
 import { LoopController } from './loop/controller';
 import { LoopState } from './loop/types';
 

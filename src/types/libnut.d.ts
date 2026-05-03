@@ -1,4 +1,4 @@
-declare module '@nut-tree-fork/libnut' {
+declare module '@nut-tree-fork/libnut/dist/import_libnut' {
   export interface Bitmap {
     width: number;
     height: number;
@@ -13,10 +13,14 @@ declare module '@nut-tree-fork/libnut' {
     y: number;
   }
 
-  export interface Screen {
+  export interface LibnutScreen {
     capture(x?: number, y?: number, width?: number, height?: number): Bitmap;
   }
 
-  export const screen: Screen;
-  export function getMousePos(): Point;
+  export interface Libnut {
+    screen: LibnutScreen;
+    getMousePos(): Point;
+  }
+
+  export const libnut: Libnut;
 }
