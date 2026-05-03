@@ -182,8 +182,37 @@ export class LoopController {
   }
 
   private _enterWaitingForRestart(): void {
-    // Implemented in Task 8
     this._setState(LoopState.WAITING_FOR_RESTART);
+    const cfg = this.configProvider();
+    this._timeoutHandle = setTimeout(() => {
+      if (this._cancelled || this._state !== LoopState.WAITING_FOR_RESTART) return;
+      this._enterError(
+        `Sent the continue message but the agent didn't pick it up. Stopping at iteration ${this._iteration}. You may need to adjust click offsets in settings.`,
+      );
+    }, cfg.restartTimeoutMs);
+    this._pollHandle = setInterval(() => {
+      void this._waitForRestartTick();
+    }, cfg.pollIntervalMs);
+  }
+
+  private async _waitForRestartTick(): Promise<void> {
+    if (this._cancelled || this._state !== LoopState.WAITING_FOR_RESTART) return;
+    const found = await this.detector.findStopButton();
+    if (this._cancelled || this._state !== LoopState.WAITING_FOR_RESTART) return;
+    if (!found) return;
+    this._anchor = found;
+    this._iteration += 1;
+    this._clearTimers();
+    const cfg = this.configProvider();
+    if (this._iteration >= cfg.iterations) {
+      this._enterCompleted();
+    } else {
+      this._enterWatchingForIdle();
+    }
+  }
+
+  private _enterCompleted(): void {
+    this._setState(LoopState.COMPLETED);
   }
 
   private _enterError(message: string): void {
