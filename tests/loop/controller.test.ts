@@ -1,0 +1,71 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { LoopController } from '../../src/loop/controller';
+import {
+  LoopState,
+  type LoopConfig,
+  type IButtonDetector,
+  type IChatInput,
+  type LoopStatus,
+} from '../../src/loop/types';
+
+const DEFAULT_CONFIG: LoopConfig = {
+  iterations: 50,
+  taskFile: 'PRD.md',
+  progressFile: 'progress.txt',
+  continueMessage: 'continue {taskFile} {progressFile}',
+  pollIntervalMs: 1000,
+  idleConfirmPolls: 2,
+  confirmRunningTimeoutMs: 30000,
+  restartTimeoutMs: 30000,
+  clickOffsetX: -100,
+  clickOffsetY: -60,
+  typingDelayMs: 5,
+};
+
+function makeDetector(): IButtonDetector & { findStopButton: ReturnType<typeof vi.fn> } {
+  return { findStopButton: vi.fn().mockResolvedValue(null) } as any;
+}
+
+function makeChatInput(): IChatInput & { sendMessage: ReturnType<typeof vi.fn> } {
+  return { sendMessage: vi.fn().mockResolvedValue(undefined) } as any;
+}
+
+describe('LoopController — basic lifecycle', () => {
+  let detector: ReturnType<typeof makeDetector>;
+  let chatInput: ReturnType<typeof makeChatInput>;
+  let controller: LoopController;
+  let statuses: LoopStatus[];
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    detector = makeDetector();
+    chatInput = makeChatInput();
+    controller = new LoopController(() => DEFAULT_CONFIG, detector, chatInput);
+    statuses = [];
+    controller.onStateChange((s) => statuses.push({ ...s }));
+  });
+
+  afterEach(() => {
+    controller.stop();
+    vi.useRealTimers();
+  });
+
+  it('starts in IDLE', () => {
+    expect(controller.state).toBe(LoopState.IDLE);
+    expect(controller.iteration).toBe(0);
+  });
+
+  it('stop() on IDLE is a no-op', () => {
+    controller.stop();
+    expect(controller.state).toBe(LoopState.IDLE);
+    expect(statuses).toHaveLength(0);
+  });
+
+  it('emits a status to listeners on state change', () => {
+    detector.findStopButton.mockResolvedValueOnce({ x: 100, y: 200 });
+    controller.start();
+    expect(controller.state).toBe(LoopState.CONFIRMING_RUNNING);
+    expect(statuses).toHaveLength(1);
+    expect(statuses[0].state).toBe(LoopState.CONFIRMING_RUNNING);
+  });
+});
