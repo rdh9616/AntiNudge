@@ -352,3 +352,90 @@ describe('LoopController — WAITING_FOR_RESTART and COMPLETED', () => {
     expect(controller.state).toBe(LoopState.COMPLETED);
   });
 });
+
+describe('LoopController — stop and reset', () => {
+  let detector: ReturnType<typeof makeDetector>;
+  let chatInput: ReturnType<typeof makeChatInput>;
+  let controller: LoopController;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    detector = makeDetector();
+    chatInput = makeChatInput();
+    controller = new LoopController(() => DEFAULT_CONFIG, detector, chatInput);
+  });
+
+  afterEach(() => {
+    controller.stop();
+    vi.useRealTimers();
+  });
+
+  it('stop() during CONFIRMING_RUNNING returns to IDLE', async () => {
+    detector.findStopButton.mockResolvedValue(null);
+    controller.start();
+    expect(controller.state).toBe(LoopState.CONFIRMING_RUNNING);
+    controller.stop();
+    expect(controller.state).toBe(LoopState.IDLE);
+    // verify timers are cleared — advancing should not fire anything
+    await vi.advanceTimersByTimeAsync(DEFAULT_CONFIG.confirmRunningTimeoutMs * 2);
+    expect(controller.state).toBe(LoopState.IDLE);
+  });
+
+  it('stop() during WATCHING_FOR_IDLE returns to IDLE', async () => {
+    detector.findStopButton.mockResolvedValueOnce({ x: 100, y: 200 });
+    controller.start();
+    await vi.advanceTimersByTimeAsync(DEFAULT_CONFIG.pollIntervalMs);
+    expect(controller.state).toBe(LoopState.WATCHING_FOR_IDLE);
+    controller.stop();
+    expect(controller.state).toBe(LoopState.IDLE);
+  });
+
+  it('stop() during WAITING_FOR_RESTART returns to IDLE', async () => {
+    detector.findStopButton.mockResolvedValueOnce({ x: 100, y: 200 });
+    controller.start();
+    await vi.advanceTimersByTimeAsync(DEFAULT_CONFIG.pollIntervalMs);
+    detector.findStopButton.mockResolvedValue(null);
+    await vi.advanceTimersByTimeAsync(
+      DEFAULT_CONFIG.pollIntervalMs * (DEFAULT_CONFIG.idleConfirmPolls + 1),
+    );
+    // After advance, sendMessage has resolved (default mock), so state should be WAITING_FOR_RESTART.
+    expect(controller.state).toBe(LoopState.WAITING_FOR_RESTART);
+    controller.stop();
+    expect(controller.state).toBe(LoopState.IDLE);
+  });
+
+  it('resetCounter() from ERROR returns to IDLE and clears error message', async () => {
+    detector.findStopButton.mockResolvedValue(null);
+    controller.start();
+    await vi.advanceTimersByTimeAsync(DEFAULT_CONFIG.confirmRunningTimeoutMs + 100);
+    expect(controller.state).toBe(LoopState.ERROR);
+    controller.resetCounter();
+    expect(controller.state).toBe(LoopState.IDLE);
+    expect(controller.getStatus().errorMessage).toBeUndefined();
+  });
+
+  it('resetCounter() from COMPLETED returns to IDLE and zeroes iteration', async () => {
+    const cfg = { ...DEFAULT_CONFIG, iterations: 1 };
+    controller = new LoopController(() => cfg, detector, chatInput);
+    detector.findStopButton.mockResolvedValueOnce({ x: 100, y: 200 });
+    controller.start();
+    await vi.advanceTimersByTimeAsync(cfg.pollIntervalMs);
+    detector.findStopButton.mockResolvedValue(null);
+    await vi.advanceTimersByTimeAsync(cfg.pollIntervalMs * (cfg.idleConfirmPolls + 1));
+    detector.findStopButton.mockResolvedValue({ x: 100, y: 200 });
+    await vi.advanceTimersByTimeAsync(cfg.pollIntervalMs);
+    expect(controller.state).toBe(LoopState.COMPLETED);
+    expect(controller.iteration).toBe(1);
+    controller.resetCounter();
+    expect(controller.state).toBe(LoopState.IDLE);
+    expect(controller.iteration).toBe(0);
+  });
+
+  it('start() while already running is a no-op', async () => {
+    detector.findStopButton.mockResolvedValue(null);
+    controller.start();
+    const stateBefore = controller.state;
+    controller.start();
+    expect(controller.state).toBe(stateBefore);
+  });
+});
