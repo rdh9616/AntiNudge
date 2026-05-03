@@ -42,8 +42,12 @@ export class LoopController {
     };
   }
 
-  onStateChange(listener: LoopStatusListener): void {
+  onStateChange(listener: LoopStatusListener): () => void {
     this._listeners.push(listener);
+    return () => {
+      const idx = this._listeners.indexOf(listener);
+      if (idx !== -1) this._listeners.splice(idx, 1);
+    };
   }
 
   start(): void {
@@ -66,6 +70,7 @@ export class LoopController {
 
   resetCounter(): void {
     if (this._state === LoopState.COMPLETED || this._state === LoopState.ERROR) {
+      this._cancelled = false;
       this._iteration = 0;
       this._errorMessage = undefined;
       this._setState(LoopState.IDLE);

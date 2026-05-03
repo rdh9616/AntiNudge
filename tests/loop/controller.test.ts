@@ -62,10 +62,21 @@ describe('LoopController — basic lifecycle', () => {
   });
 
   it('emits a status to listeners on state change', () => {
-    detector.findStopButton.mockResolvedValueOnce({ x: 100, y: 200 });
     controller.start();
     expect(controller.state).toBe(LoopState.CONFIRMING_RUNNING);
     expect(statuses).toHaveLength(1);
     expect(statuses[0].state).toBe(LoopState.CONFIRMING_RUNNING);
+  });
+
+  it('returns a disposer from onStateChange that removes the listener', () => {
+    const captured: LoopState[] = [];
+    const dispose = controller.onStateChange((s) => captured.push(s.state));
+    controller.start();
+    expect(captured).toEqual([LoopState.CONFIRMING_RUNNING]);
+    dispose();
+    controller.stop();
+    // The original listener is also still attached (registered in beforeEach).
+    // Our locally-captured list should NOT have grown after dispose.
+    expect(captured).toEqual([LoopState.CONFIRMING_RUNNING]);
   });
 });
